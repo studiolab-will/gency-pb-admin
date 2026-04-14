@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GENCY PB Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { background:#080D1A; color:#E2E8F0; font-family:'Inter',sans-serif; }
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-track{background:#0C1228}
+  ::-webkit-scrollbar-thumb{background:#1E2D4A;border-radius:2px}
+  .sidebar{background:#0C1228;width:220px;min-height:100vh;flex-shrink:0}
+  .card{background:#111827;border:1px solid #1E2D4A;border-radius:12px}
+  .page{display:none}.page.active{display:block}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:8px;cursor:pointer;transition:all .2s;font-size:13px;color:#94A3B8}
+  .nav-item:hover{background:#1E2D4A;color:#E2E8F0}
+  .nav-item.active{background:rgba(59,130,246,.15);color:#3B82F6;border-left:2px solid #3B82F6}
+  .nav-section{font-size:10px;color:#475569;padding:12px 16px 4px;text-transform:uppercase;letter-spacing:.08em}
+  .sub-nav{padding-left:28px}
+  .sub-nav .nav-item{font-size:12px;padding:5px 12px}
+  .status-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .status-online{background:#10B981;box-shadow:0 0 6px #10B981}
+  .status-offline{background:#EF4444}
+  .status-warn{background:#F59E0B;box-shadow:0 0 6px #F59E0B}
+  .status-connecting{background:#3B82F6;animation:blink 1s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+  .heartbeat{width:36px;height:36px;border-radius:50%;background:rgba(16,185,129,.15);border:2px solid #10B981;display:flex;align-items:center;justify-content:center;position:relative}
+  .heartbeat::after{content:'';position:absolute;width:100%;height:100%;border-radius:50%;border:2px solid #10B981;animation:pulse 2s infinite}
+  .heartbeat.warn{background:rgba(239,68,68,.1);border-color:#EF4444}
+  .heartbeat.warn::after{border-color:#EF4444}
+  @keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.8);opacity:0}}
+  .badge{padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+  .badge-green{background:rgba(16,185,129,.15);color:#10B981}
+  .badge-red{background:rgba(239,68,68,.15);color:#EF4444}
+  .badge-yellow{background:rgba(245,158,11,.15);color:#F59E0B}
+  .badge-blue{background:rgba(59,130,246,.15);color:#3B82F6}
+  .badge-gray{background:rgba(100,116,139,.15);color:#94A3B8}
+  .pb-chip{padding:5px 12px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid #1E2D4A;color:#94A3B8;transition:all .2s}
+  .pb-chip.active,.pb-chip:hover{background:rgba(59,130,246,.15);border-color:#3B82F6;color:#3B82F6}
+  .tab-btn{padding:8px 16px;font-size:13px;color:#64748B;border-bottom:2px solid transparent;cursor:pointer;transition:all .2s}
+  .tab-btn.active{color:#3B82F6;border-bottom-color:#3B82F6}
+  .input-field{background:#0C1228;border:1px solid #1E2D4A;color:#E2E8F0;border-radius:8px;padding:8px 12px;font-size:13px;width:100%;outline:none}
+  .input-field:focus{border-color:#3B82F6}
+  .btn{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s}
+  .btn-primary{background:#3B82F6;color:#fff}.btn-primary:hover{background:#2563EB}
+  .btn-secondary{background:#1E2D4A;color:#94A3B8}.btn-secondary:hover{background:#253550;color:#E2E8F0}
+  .btn-danger{background:rgba(239,68,68,.15);color:#EF4444;border:1px solid rgba(239,68,68,.3)}.btn-danger:hover{background:rgba(239,68,68,.25)}
+  .btn-success{background:rgba(16,185,129,.15);color:#10B981;border:1px solid rgba(16,185,129,.3)}.btn-success:hover{background:rgba(16,185,129,.25)}
+  .jog-btn{width:44px;height:44px;background:#1E2D4A;border:1px solid #253550;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#94A3B8;font-size:18px;transition:all .2s;user-select:none}
+  .jog-btn:hover{background:#3B82F6;color:#fff;border-color:#3B82F6}
+  .jog-btn:active{transform:scale(.92)}
+  .toggle{position:relative;width:44px;height:24px;cursor:pointer}
+  .toggle input{opacity:0;width:0;height:0}
+  .toggle-slider{position:absolute;top:0;left:0;right:0;bottom:0;background:#1E2D4A;border-radius:24px;transition:.3s}
+  .toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#64748B;border-radius:50%;transition:.3s}
+  .toggle input:checked+.toggle-slider{background:rgba(59,130,246,.3)}
+  .toggle input:checked+.toggle-slider:before{background:#3B82F6;transform:translateX(20px)}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:11px;color:#64748B;text-align:left;padding:10px 12px;border-bottom:1px solid #1E2D4A;text-transform:uppercase;letter-spacing:.05em}
+  td{font-size:13px;padding:10px 12px;border-bottom:1px solid rgba(30,45,74,.5);color:#CBD5E1}
+  tr:hover td{background:rgba(30,45,74,.3)}
+  .progress-bar{background:#1E2D4A;border-radius:4px;height:6px;overflow:hidden}
+  .progress-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#3B82F6,#06B6D4);transition:width .5s}
+  .camera-preview{background:#0C1228;border-radius:10px;overflow:hidden;position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;border:1px solid #1E2D4A}
+  .camera-preview .overlay{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(8,13,26,.9));padding:12px}
+  .info-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(30,45,74,.4)}
+  .info-row:last-child{border-bottom:none}
+</style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+<!-- TOP BAR -->
+<div class="flex items-center justify-between px-5 py-3 border-b border-[#1E2D4A]" style="background:#0C1228;flex-shrink:0">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,#3B82F6,#06B6D4)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M20.94 11A8.994 8.994 0 0112 3M3.06 13a9 9 0 009 6"/><path d="m15 7-3-4-3 4"/></svg>
+    </div>
+    <span class="font-bold text-sm tracking-wide text-white">GENCY PB</span>
+    <span class="text-xs px-2 py-0.5 rounded" style="background:rgba(59,130,246,.15);color:#3B82F6">Admin</span>
+  </div>
+  <div id="pageTitle" class="text-sm font-semibold text-white">Dashboard</div>
+  <div class="flex items-center gap-4">
+    <div class="relative cursor-pointer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+      <span class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 rounded-full text-[9px] flex items-center justify-center text-white font-bold">3</span>
+    </div>
+    <div class="flex items-center gap-2 cursor-pointer">
+      <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white" style="background:linear-gradient(135deg,#6366F1,#3B82F6)">A</div>
+      <div>
+        <div class="text-xs font-medium text-white">Admin</div>
+        <div class="text-[10px] text-green-400">Level 2</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="flex flex-1 overflow-hidden">
+<!-- SIDEBAR -->
+<div class="sidebar overflow-y-auto">
+  <div class="py-4">
+    <!-- PB 상태 요약 -->
+    <div class="mx-3 mb-4 p-3 rounded-lg" style="background:#080D1A;border:1px solid #1E2D4A">
+      <div class="text-[10px] text-[#475569] mb-2">전체 PB 현황</div>
+      <div class="flex gap-3">
+        <div class="text-center"><div class="text-lg font-bold text-green-400">3</div><div class="text-[10px] text-[#64748B]">온라인</div></div>
+        <div class="text-center"><div class="text-lg font-bold text-red-400">1</div><div class="text-[10px] text-[#64748B]">오프라인</div></div>
+        <div class="text-center"><div class="text-lg font-bold text-blue-400">2</div><div class="text-[10px] text-[#64748B]">실행중</div></div>
+      </div>
+    </div>
+
+    <div class="nav-item active" onclick="navigate('dashboard',this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+
+    <div class="nav-section">사용자 정보</div>
+    <div class="nav-item" onclick="navigate('userinfo',this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      사용자 정보
+    </div>
+
+    <div class="nav-section">모니터링</div>
+    <div class="nav-item" onclick="navigate('devices',this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      기기상태
+    </div>
+
+    <div class="nav-section">제어</div>
+    <div class="nav-item" onclick="navigate('operation',this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Operation
+    </div>
+    <div class="nav-item" onclick="navigate('config',this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 19.07a10 10 0 010-14.14"/></svg>
+      Config
+    </div>
+    <div class="nav-item" onclick="navigate('dev',this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      DEV
+    </div>
+
+    <div class="nav-section">리포트</div>
+    <div class="nav-item" onclick="navigate('errors',this)">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      오류 리포트
+      <span class="ml-auto badge badge-red" style="font-size:10px;padding:1px 6px">3</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="flex-1 overflow-y-auto">
+  <!-- PB 선택 칩 바 -->
+  <div class="sticky top-0 z-10 px-5 py-2.5 flex items-center gap-2 border-b border-[#1E2D4A] flex-wrap" style="background:#080D1A">
+    <span class="text-[11px] text-[#475569] mr-1">PB 선택:</span>
+    <div class="pb-chip active" onclick="selectPB('all',this)">전체</div>
+    <div class="pb-chip" onclick="selectPB('pb001',this)">
+      <span class="status-dot status-online mr-1.5"></span>PB-001 강남점
+    </div>
+    <div class="pb-chip" onclick="selectPB('pb002',this)">
+      <span class="status-dot status-online mr-1.5"></span>PB-002 홍대점
+    </div>
+    <div class="pb-chip" onclick="selectPB('pb003',this)">
+      <span class="status-dot status-offline mr-1.5"></span>PB-003 부산점
+    </div>
+    <div class="pb-chip" onclick="selectPB('pb004',this)">
+      <span class="status-dot status-online mr-1.5"></span>PB-004 송도점
+    </div>
+  </div>
+
+  <div class="p-5">
+
+    <!-- ==================== DASHBOARD ==================== -->
+    <div id="page-dashboard" class="page active">
+      <!-- 상단 요약 카드 4개 -->
+      <div class="grid grid-cols-4 gap-4 mb-5">
+        <div class="card p-4">
+          <div class="text-[11px] text-[#64748B] mb-2">온라인 PB</div>
+          <div class="text-2xl font-bold text-green-400">3 <span class="text-sm text-[#64748B]">/ 4</span></div>
+          <div class="text-[11px] text-[#64748B] mt-1">1대 오프라인</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-[11px] text-[#64748B] mb-2">실행 중 세션</div>
+          <div class="text-2xl font-bold text-blue-400">2</div>
+          <div class="text-[11px] text-[#64748B] mt-1">PB-002, PB-004</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-[11px] text-[#64748B] mb-2">오늘 총 촬영</div>
+          <div class="text-2xl font-bold text-white">1,284</div>
+          <div class="text-[11px] text-green-400 mt-1">↑ 12% 어제 대비</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-[11px] text-[#64748B] mb-2">미해결 오류</div>
+          <div class="text-2xl font-bold text-red-400">3</div>
+          <div class="text-[11px] text-[#64748B] mt-1">ERROR 1 · WARN 2</div>
+        </div>
+      </div>
+
+      <!-- 메인 2열 -->
+      <div class="grid grid-cols-3 gap-4 mb-5">
+        <!-- 왼쪽: 카메라 프리뷰 + 차트 -->
+        <div class="col-span-2 flex flex-col gap-4">
+          <!-- 카메라 프리뷰 -->
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="status-dot status-online"></span>
+                <span class="text-sm font-semibold">PB-002 홍대점 — 라이브 뷰</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="badge badge-blue">Running</span>
+                <span class="text-[11px] text-[#64748B]">레시피: 전신_기본</span>
+              </div>
+            </div>
+            <div class="camera-preview">
+              <div class="flex flex-col items-center gap-2 text-[#1E2D4A]">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span class="text-xs">라이브 피드 연결 중...</span>
+              </div>
+              <!-- 오버레이 정보 -->
+              <div class="overlay">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-xs text-[#94A3B8]">현재 구도</div>
+                    <div class="text-sm font-semibold">Center — Shot 3/5</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs text-[#94A3B8]">카메라 설정</div>
+                    <div class="text-xs text-white">ISO 800 · 1/125s · f/2.8</div>
+                  </div>
+                </div>
+              </div>
+              <!-- 녹화 인디케이터 -->
+              <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                <div class="w-2 h-2 rounded-full bg-red-500" style="animation:blink 1s infinite"></div>
+                <span class="text-xs text-white">REC</span>
+              </div>
+            </div>
+            <!-- 로봇 상태 -->
+            <div class="grid grid-cols-3 gap-3 mt-3">
+              <div class="p-2 rounded-lg text-center" style="background:#080D1A">
+                <div class="text-[10px] text-[#64748B]">COBOT</div>
+                <div class="text-xs font-semibold text-blue-400">Running</div>
+              </div>
+              <div class="p-2 rounded-lg text-center" style="background:#080D1A">
+                <div class="text-[10px] text-[#64748B]">카메라</div>
+                <div class="text-xs font-semibold text-blue-400">Shooting</div>
+              </div>
+              <div class="p-2 rounded-lg text-center" style="background:#080D1A">
+                <div class="text-[10px] text-[#64748B]">턴테이블</div>
+                <div class="text-xs font-semibold text-green-400">Rotating</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 촬영 통계 차트 -->
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-semibold">오늘 촬영 통계</span>
+              <div class="flex gap-2 text-[11px] text-[#64748B]">
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full inline-block" style="background:#3B82F6"></span>세션</span>
+                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full inline-block" style="background:#10B981"></span>샷</span>
+              </div>
+            </div>
+            <canvas id="shootingChart" height="100"></canvas>
+          </div>
+        </div>
+
+        <!-- 오른쪽: Top PB 목록 + 세션 현황 -->
+        <div class="flex flex-col gap-4">
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-semibold">PB 현황</span>
+              <span class="text-[11px] text-blue-400 cursor-pointer">전체 보기</span>
+            </div>
+            <!-- PB 카드 목록 -->
+            <div class="flex flex-col gap-2">
+              <div class="p-3 rounded-lg cursor-pointer hover:border-blue-500 transition-colors" style="background:#080D1A;border:1px solid #1E2D4A" onclick="selectPBFromCard('pb001')">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold" style="background:linear-gradient(135deg,#3B82F6,#06B6D4);color:white">01</div>
+                    <div>
+                      <div class="text-xs font-semibold text-white">PB-001</div>
+                      <div class="text-[10px] text-[#64748B]">강남점</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-green">Idle</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div>
+              </div>
+              <div class="p-3 rounded-lg cursor-pointer hover:border-blue-500 transition-colors" style="background:#080D1A;border:1px solid #1E2D4A" onclick="selectPBFromCard('pb002')">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold" style="background:linear-gradient(135deg,#10B981,#06B6D4);color:white">02</div>
+                    <div>
+                      <div class="text-xs font-semibold text-white">PB-002</div>
+                      <div class="text-[10px] text-[#64748B]">홍대점</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-blue">Running</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+                <div class="text-[10px] text-[#64748B] mt-1">Shot 3/5 · 전신_기본</div>
+              </div>
+              <div class="p-3 rounded-lg cursor-pointer" style="background:#080D1A;border:1px solid #1E2D4A;opacity:.6">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold" style="background:#1E2D4A;color:#64748B">03</div>
+                    <div>
+                      <div class="text-xs font-semibold text-white">PB-003</div>
+                      <div class="text-[10px] text-[#64748B]">부산점</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-red">Offline</span>
+                </div>
+              </div>
+              <div class="p-3 rounded-lg cursor-pointer hover:border-blue-500 transition-colors" style="background:#080D1A;border:1px solid #1E2D4A" onclick="selectPBFromCard('pb004')">
+                <div class="flex items-center justify-between mb-1.5">
+                  <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold" style="background:linear-gradient(135deg,#8B5CF6,#3B82F6);color:white">04</div>
+                    <div>
+                      <div class="text-xs font-semibold text-white">PB-004</div>
+                      <div class="text-[10px] text-[#64748B]">송도점</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-blue">Running</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:30%"></div></div>
+                <div class="text-[10px] text-[#64748B] mt-1">Shot 2/7 · 상반신_포트레이트</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SW 버전 현황 -->
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-3">SW 버전 현황</div>
+            <div class="space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="text-[12px] text-[#94A3B8]">PB SW</span>
+                <span class="badge badge-green">v2.4.1</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-[12px] text-[#94A3B8]">MLFT</span>
+                <span class="badge badge-green">v1.8.3</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-[12px] text-[#94A3B8]">AI Engine</span>
+                <span class="badge badge-yellow">v0.9.2 (Beta)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 최근 오류 로그 -->
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-semibold">최근 오류 로그</span>
+          <span class="text-[11px] text-blue-400 cursor-pointer" onclick="navigate('errors',null)">모두 보기 →</span>
+        </div>
+        <table>
+          <thead><tr><th>시간</th><th>PB</th><th>레벨</th><th>컴포넌트</th><th>메시지</th></tr></thead>
+          <tbody>
+            <tr><td class="text-[#64748B]">14:32:11</td><td>PB-003</td><td><span class="badge badge-red">ERROR</span></td><td>COBOT</td><td>연결 시간 초과 (192.168.1.101)</td></tr>
+            <tr><td class="text-[#64748B]">13:15:44</td><td>PB-001</td><td><span class="badge badge-yellow">WARN</span></td><td>Camera</td><td>자동 초점 실패 — 재시도 성공</td></tr>
+            <tr><td class="text-[#64748B]">11:02:07</td><td>PB-002</td><td><span class="badge badge-yellow">WARN</span></td><td>Storage</td><td>업로드 지연 (응답 3.2s)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ==================== 사용자 정보 ==================== -->
+    <div id="page-userinfo" class="page">
+      <!-- 고객사 선택 -->
+      <div class="flex items-center gap-3 mb-5">
+        <span class="text-sm text-[#64748B]">고객사:</span>
+        <select class="input-field" style="width:200px" id="customerSelect">
+          <option>강남점 (PB-001)</option>
+          <option>홍대점 (PB-002)</option>
+          <option>부산점 (PB-003)</option>
+          <option>송도점 (PB-004)</option>
+        </select>
+      </div>
+      <!-- 탭 -->
+      <div class="flex border-b border-[#1E2D4A] mb-5">
+        <div class="tab-btn active" onclick="switchTab(this,'userinfo')">기기 정보</div>
+        <div class="tab-btn" onclick="switchTab(this,'userinfo')">계약 형태</div>
+        <div class="tab-btn" onclick="switchTab(this,'userinfo')">라이센스 현황</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4">
+        <!-- H/W Spec -->
+        <div class="card p-4">
+          <div class="text-sm font-semibold mb-3">H/W 사양</div>
+          <table>
+            <thead><tr><th>구분</th><th>항목</th><th>상세</th></tr></thead>
+            <tbody>
+              <tr><td rowspan="3" class="text-blue-400 font-medium">PC</td><td>CPU</td><td>Intel i9-13900K</td></tr>
+              <tr><td>GPU</td><td>NVIDIA RTX 4080</td></tr>
+              <tr><td>RAM</td><td>64GB DDR5</td></tr>
+              <tr><td class="text-purple-400 font-medium">COBOT</td><td>모델</td><td>Universal Robots RB5</td></tr>
+              <tr><td rowspan="2" class="text-green-400 font-medium">카메라</td><td>모델</td><td>Canon EOS R5 Mark II</td></tr>
+              <tr><td>케이블</td><td>C to USB-A + A to C 3.2</td></tr>
+              <tr><td class="text-yellow-400 font-medium">공유기</td><td>제품명</td><td>ASUS RT-AX88U</td></tr>
+              <tr><td rowspan="2" class="text-cyan-400 font-medium">모니터</td><td>수량</td><td>2대</td></tr>
+              <tr><td>규격</td><td>27인치 · 터치 지원</td></tr>
+              <tr><td rowspan="3" class="text-orange-400 font-medium">턴테이블</td><td>지름</td><td>600mm</td></tr>
+              <tr><td>높이</td><td>120mm</td></tr>
+              <tr><td>통신</td><td>RS485 무선</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- SW 버전 -->
+        <div class="card p-4">
+          <div class="text-sm font-semibold mb-3">SW 버전</div>
+          <div class="space-y-3">
+            <div class="info-row">
+              <div><div class="text-xs text-[#64748B]">PB SW</div><div class="text-sm font-medium">v2.4.1</div></div>
+              <div class="flex gap-2">
+                <span class="badge badge-green">최신</span>
+                <button class="btn btn-secondary text-[11px] py-1">업데이트</button>
+              </div>
+            </div>
+            <div class="info-row">
+              <div><div class="text-xs text-[#64748B]">MLFT</div><div class="text-sm font-medium">v1.8.3</div></div>
+              <div class="flex gap-2">
+                <span class="badge badge-green">최신</span>
+                <button class="btn btn-secondary text-[11px] py-1">업데이트</button>
+              </div>
+            </div>
+            <div class="info-row">
+              <div><div class="text-xs text-[#64748B]">AI Engine</div><div class="text-sm font-medium">v0.9.2</div></div>
+              <div class="flex gap-2">
+                <span class="badge badge-yellow">Beta</span>
+                <button class="btn btn-secondary text-[11px] py-1">업데이트</button>
+              </div>
+            </div>
+          </div>
+          <div class="mt-5">
+            <div class="text-sm font-semibold mb-3">계정별 제어</div>
+            <div class="info-row">
+              <span class="text-sm">로컬 저장 기간</span>
+              <select class="input-field" style="width:120px"><option>30일</option><option>60일</option><option>90일</option></select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 기기상태 ==================== -->
+    <div id="page-devices" class="page">
+      <!-- 전체 현황 테이블 -->
+      <div class="card p-4 mb-5">
+        <div class="text-sm font-semibold mb-3">전체 PB 연결 현황</div>
+        <table>
+          <thead><tr><th>기기명</th><th>위치</th><th>카메라</th><th>로봇팔</th><th>턴테이블</th><th>세션</th><th>최종 연결</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="font-medium">PB-001</td><td>강남점</td>
+              <td><span class="badge badge-green">Idle</span></td>
+              <td><span class="badge badge-green">Idle</span></td>
+              <td><span class="badge badge-green">Idle</span></td>
+              <td>—</td>
+              <td class="text-[#64748B]">방금</td>
+            </tr>
+            <tr>
+              <td class="font-medium">PB-002</td><td>홍대점</td>
+              <td><span class="badge badge-blue">Running</span></td>
+              <td><span class="badge badge-blue">Running</span></td>
+              <td><span class="badge badge-blue">Rotating</span></td>
+              <td>전신_기본</td>
+              <td class="text-[#64748B]">방금</td>
+            </tr>
+            <tr style="opacity:.7">
+              <td class="font-medium">PB-003</td><td>부산점</td>
+              <td><span class="badge badge-gray">Offline</span></td>
+              <td><span class="badge badge-gray">Offline</span></td>
+              <td><span class="badge badge-gray">Offline</span></td>
+              <td>—</td>
+              <td class="text-[#64748B]">2시간 전</td>
+            </tr>
+            <tr>
+              <td class="font-medium">PB-004</td><td>송도점</td>
+              <td><span class="badge badge-blue">Running</span></td>
+              <td><span class="badge badge-blue">Running</span></td>
+              <td><span class="badge badge-blue">Rotating</span></td>
+              <td>상반신_포트레이트</td>
+              <td class="text-[#64748B]">방금</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 개별 기기 상세 -->
+      <div class="grid grid-cols-2 gap-4">
+        <!-- 카메라 -->
+        <div class="card p-4">
+          <div class="text-sm font-semibold mb-4">카메라 상태</div>
+          <div class="flex items-center gap-4 mb-4">
+            <div class="heartbeat">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><path d="M23 7L13.5 17 8.5 12 1 19M17 7h6v6"/></svg>
+            </div>
+            <div>
+              <div class="text-xs text-[#64748B]">HeartBeat</div>
+              <div class="text-sm font-semibold text-green-400">정상 · 240ms</div>
+            </div>
+            <div class="ml-auto"><span class="badge badge-blue">Running</span></div>
+          </div>
+          <div class="space-y-2">
+            <div class="info-row"><span class="text-xs text-[#64748B]">모델</span><span class="text-xs">Canon EOS R5 Mark II</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">ISO</span><span class="text-xs">800</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">셔터속도</span><span class="text-xs">1/125s</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">조리개</span><span class="text-xs">f/2.8</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">배터리</span>
+              <div class="flex items-center gap-2">
+                <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:72%"></div></div>
+                <span class="text-xs text-green-400">72%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 로봇팔 -->
+        <div class="card p-4">
+          <div class="text-sm font-semibold mb-4">로봇팔 상태</div>
+          <div class="flex items-center gap-4 mb-4">
+            <div class="heartbeat">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><path d="M23 7L13.5 17 8.5 12 1 19M17 7h6v6"/></svg>
+            </div>
+            <div>
+              <div class="text-xs text-[#64748B]">HeartBeat</div>
+              <div class="text-sm font-semibold text-green-400">정상 · 180ms</div>
+            </div>
+            <div class="ml-auto"><span class="badge badge-blue">Running</span></div>
+          </div>
+          <div class="space-y-2">
+            <div class="info-row"><span class="text-xs text-[#64748B]">모델</span><span class="text-xs">Universal Robots RB5</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">현재 구도</span><span class="text-xs">Center</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">TCP 속도</span><span class="text-xs">250 mm/s</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">페이로드</span><span class="text-xs">3.2 kg</span></div>
+          </div>
+          <div class="mt-3">
+            <div class="text-[11px] text-[#64748B] mb-2">Joint 각도 (J1~J6)</div>
+            <div class="grid grid-cols-6 gap-1">
+              <div class="text-center p-1 rounded" style="background:#080D1A"><div class="text-[10px] text-[#64748B]">J1</div><div class="text-xs font-mono">12°</div></div>
+              <div class="text-center p-1 rounded" style="background:#080D1A"><div class="text-[10px] text-[#64748B]">J2</div><div class="text-xs font-mono">-45°</div></div>
+              <div class="text-center p-1 rounded" style="background:#080D1A"><div class="text-[10px] text-[#64748B]">J3</div><div class="text-xs font-mono">90°</div></div>
+              <div class="text-center p-1 rounded" style="background:#080D1A"><div class="text-[10px] text-[#64748B]">J4</div><div class="text-xs font-mono">0°</div></div>
+              <div class="text-center p-1 rounded" style="background:#080D1A"><div class="text-[10px] text-[#64748B]">J5</div><div class="text-xs font-mono">-30°</div></div>
+              <div class="text-center p-1 rounded" style="background:#080D1A"><div class="text-[10px] text-[#64748B]">J6</div><div class="text-xs font-mono">15°</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== OPERATION ==================== -->
+    <div id="page-operation" class="page">
+      <div class="flex border-b border-[#1E2D4A] mb-5">
+        <div class="tab-btn active" onclick="switchTab(this,'op')">촬영 설정</div>
+        <div class="tab-btn" onclick="switchTab(this,'op')">레시피</div>
+      </div>
+
+      <!-- 촬영 설정 탭 -->
+      <div id="op-tab-0" class="op-sub-tab">
+        <!-- 프리셋 -->
+        <div class="mb-5">
+          <div class="text-sm font-semibold mb-3">프리셋 구도</div>
+          <div class="grid grid-cols-5 gap-3">
+            <div class="card p-3 text-center cursor-pointer hover:border-blue-500 transition-colors">
+              <div class="text-2xl mb-1">↖</div>
+              <div class="text-xs font-medium">Left</div>
+              <div class="text-[10px] text-[#64748B] mt-1">ISO 400 · f/2.8</div>
+            </div>
+            <div class="card p-3 text-center cursor-pointer hover:border-blue-500 transition-colors" style="border-color:rgba(59,130,246,.4)">
+              <div class="text-2xl mb-1">↗</div>
+              <div class="text-xs font-medium text-blue-400">Half-Left</div>
+              <div class="text-[10px] text-[#64748B] mt-1">ISO 400 · f/2.8</div>
+            </div>
+            <div class="card p-3 text-center cursor-pointer hover:border-blue-500 transition-colors">
+              <div class="text-2xl mb-1">↑</div>
+              <div class="text-xs font-medium">Center</div>
+              <div class="text-[10px] text-[#64748B] mt-1">ISO 400 · f/2.8</div>
+            </div>
+            <div class="card p-3 text-center cursor-pointer hover:border-blue-500 transition-colors">
+              <div class="text-2xl mb-1">↗</div>
+              <div class="text-xs font-medium">Half-Right</div>
+              <div class="text-[10px] text-[#64748B] mt-1">ISO 400 · f/2.8</div>
+            </div>
+            <div class="card p-3 text-center cursor-pointer hover:border-blue-500 transition-colors">
+              <div class="text-2xl mb-1">↘</div>
+              <div class="text-xs font-medium">Right</div>
+              <div class="text-[10px] text-[#64748B] mt-1">ISO 400 · f/2.8</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 구도 설정 -->
+        <div class="card p-4 mb-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="text-sm font-semibold">구도 설정</div>
+            <button class="btn btn-primary text-xs">+ 구도 추가</button>
+          </div>
+          <table>
+            <thead><tr><th>이름</th><th>구도 타입</th><th>TCP 좌표 (X,Y,Z)</th><th>카메라 오버라이드</th><th>액션</th></tr></thead>
+            <tbody>
+              <tr><td>전신_정면</td><td>Center</td><td>120, -45, 380</td><td>ISO 800</td><td class="flex gap-1"><button class="btn btn-secondary text-[11px] py-0.5">수정</button><button class="btn btn-danger text-[11px] py-0.5">삭제</button></td></tr>
+              <tr><td>상반신_정면</td><td>Center</td><td>120, -45, 520</td><td>—</td><td class="flex gap-1"><button class="btn btn-secondary text-[11px] py-0.5">수정</button><button class="btn btn-danger text-[11px] py-0.5">삭제</button></td></tr>
+              <tr><td>상반신_좌측45</td><td>Half-Left</td><td>85, -20, 520</td><td>f/3.5</td><td class="flex gap-1"><button class="btn btn-secondary text-[11px] py-0.5">수정</button><button class="btn btn-danger text-[11px] py-0.5">삭제</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 카메라 설정 -->
+        <div class="card p-4">
+          <div class="text-sm font-semibold mb-4">기본 카메라 설정</div>
+          <div class="grid grid-cols-4 gap-4">
+            <div>
+              <label class="text-[11px] text-[#64748B] block mb-1">ISO</label>
+              <input type="number" class="input-field" value="400" placeholder="ISO">
+            </div>
+            <div>
+              <label class="text-[11px] text-[#64748B] block mb-1">셔터속도 (S/S)</label>
+              <input type="text" class="input-field" value="1/125" placeholder="1/125">
+            </div>
+            <div>
+              <label class="text-[11px] text-[#64748B] block mb-1">조리개 (F)</label>
+              <input type="number" step="0.1" class="input-field" value="2.8" placeholder="f/2.8">
+            </div>
+            <div>
+              <label class="text-[11px] text-[#64748B] block mb-1">줌 (mm)</label>
+              <input type="number" class="input-field" value="85" placeholder="mm">
+            </div>
+          </div>
+          <div class="flex gap-2 mt-4">
+            <button class="btn btn-primary">저장</button>
+            <button class="btn btn-secondary">현재 카메라 값 불러오기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 레시피 탭 -->
+      <div id="op-tab-1" class="op-sub-tab hidden">
+        <div class="grid grid-cols-3 gap-4">
+          <!-- 시퀀스 목록 -->
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div class="text-sm font-semibold">시퀀스</div>
+              <button class="btn btn-primary text-xs">+ 추가</button>
+            </div>
+            <div class="space-y-2">
+              <div class="p-3 rounded-lg cursor-pointer" style="background:#080D1A;border:1px solid #3B82F6" onclick="selectSequence(this)">
+                <div class="text-sm font-medium">전신_기본</div>
+                <div class="text-[11px] text-[#64748B]">5 Shots · ISO 400</div>
+              </div>
+              <div class="p-3 rounded-lg cursor-pointer hover:border-blue-500 transition-colors" style="background:#080D1A;border:1px solid #1E2D4A" onclick="selectSequence(this)">
+                <div class="text-sm font-medium">상반신_포트레이트</div>
+                <div class="text-[11px] text-[#64748B]">7 Shots · ISO 800</div>
+              </div>
+              <div class="p-3 rounded-lg cursor-pointer hover:border-blue-500 transition-colors" style="background:#080D1A;border:1px solid #1E2D4A" onclick="selectSequence(this)">
+                <div class="text-sm font-medium">제품_360도</div>
+                <div class="text-[11px] text-[#64748B]">12 Shots · ISO 200</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 샷 목록 -->
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-3">샷 목록 — 전신_기본</div>
+            <div class="space-y-2">
+              <div class="p-2 rounded-lg flex items-center gap-2" style="background:#080D1A;border:1px solid #1E2D4A">
+                <span class="text-[10px] text-[#64748B] w-6">S1</span>
+                <div class="flex-1"><div class="text-xs font-medium">정면_전신</div><div class="text-[10px] text-[#64748B]">Center · ×1</div></div>
+              </div>
+              <div class="p-2 rounded-lg flex items-center gap-2" style="background:#080D1A;border:1px solid #1E2D4A">
+                <span class="text-[10px] text-[#64748B] w-6">S2</span>
+                <div class="flex-1"><div class="text-xs font-medium">좌측45_전신</div><div class="text-[10px] text-[#64748B]">Half-Left · ×1</div></div>
+              </div>
+              <div class="p-2 rounded-lg flex items-center gap-2" style="background:#080D1A;border:1px solid #1E2D4A">
+                <span class="text-[10px] text-[#64748B] w-6">S3</span>
+                <div class="flex-1"><div class="text-xs font-medium">우측45_전신</div><div class="text-[10px] text-[#64748B]">Half-Right · ×1</div></div>
+              </div>
+              <div class="p-2 rounded-lg flex items-center gap-2" style="background:#080D1A;border:1px solid #1E2D4A">
+                <span class="text-[10px] text-[#64748B] w-6">S4</span>
+                <div class="flex-1"><div class="text-xs font-medium">클로즈업_얼굴</div><div class="text-[10px] text-[#64748B]">Center · ×2</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 세션 기록 -->
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-3">세션 기록</div>
+            <div class="space-y-2">
+              <div class="p-2 rounded-lg" style="background:#080D1A;border:1px solid #1E2D4A">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="text-xs font-medium">SESSION-2024</span>
+                  <span class="badge badge-blue">실행중</span>
+                </div>
+                <div class="progress-bar mb-1"><div class="progress-fill" style="width:60%"></div></div>
+                <div class="text-[10px] text-[#64748B]">전신_기본 · Shot 3/5</div>
+              </div>
+              <div class="p-2 rounded-lg" style="background:#080D1A;border:1px solid #1E2D4A">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="text-xs font-medium">SESSION-2023</span>
+                  <span class="badge badge-green">완료</span>
+                </div>
+                <div class="text-[10px] text-[#64748B]">상반신_포트레이트 · 7/7</div>
+              </div>
+              <div class="p-2 rounded-lg" style="background:#080D1A;border:1px solid #1E2D4A">
+                <div class="flex justify-between items-center mb-1">
+                  <span class="text-xs font-medium">SESSION-2022</span>
+                  <span class="badge badge-red">실패</span>
+                </div>
+                <div class="text-[10px] text-[#64748B]">전신_기본 · Shot 2/5</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CONFIG ==================== -->
+    <div id="page-config" class="page">
+      <div class="flex border-b border-[#1E2D4A] mb-5">
+        <div class="tab-btn active" onclick="switchTab(this,'cfg')">API KEY</div>
+        <div class="tab-btn" onclick="switchTab(this,'cfg')">HW 연결 설정</div>
+      </div>
+
+      <div id="cfg-tab-0" class="cfg-sub-tab">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-blue-400">MLFT</div>
+            <div class="space-y-3">
+              <div><label class="text-[11px] text-[#64748B] block mb-1">URL</label><input type="text" class="input-field" value="https://api.mlft.gency.ai" /></div>
+              <div><label class="text-[11px] text-[#64748B] block mb-1">API Key</label>
+                <div class="relative"><input type="password" class="input-field pr-10" value="sk-mlft-xxxxxxxxxxxx" /><span class="absolute right-3 top-2 text-[#64748B] cursor-pointer text-xs">표시</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-blue-400">Weather</div>
+            <div class="space-y-3">
+              <div><label class="text-[11px] text-[#64748B] block mb-1">URL</label><input type="text" class="input-field" value="https://api.openweathermap.org" /></div>
+              <div><label class="text-[11px] text-[#64748B] block mb-1">API Key</label><input type="password" class="input-field" value="owm-xxxxxxxxxxxx" /></div>
+              <div><label class="text-[11px] text-[#64748B] block mb-1">Polling 주기 (초)</label><input type="number" class="input-field" value="300" /></div>
+              <div class="flex items-center justify-between"><span class="text-xs text-[#94A3B8]">캐시 사용</span><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+            </div>
+          </div>
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-blue-400">Storage</div>
+            <div><label class="text-[11px] text-[#64748B] block mb-1">URL</label><input type="text" class="input-field" value="https://storage.gency.ai" /></div>
+          </div>
+        </div>
+        <div class="flex gap-2 mt-4"><button class="btn btn-primary">저장</button><button class="btn btn-secondary">취소</button></div>
+      </div>
+
+      <div id="cfg-tab-1" class="cfg-sub-tab hidden">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-purple-400">프린터 (DS-RX1)</div>
+            <div class="space-y-3">
+              <button class="btn btn-success w-full text-sm">자동 인식</button>
+              <div><label class="text-[11px] text-[#64748B] block mb-1">COM Port (수동)</label>
+                <select class="input-field"><option>자동</option><option>COM3</option><option>COM4</option><option>COM5</option></select>
+              </div>
+              <div><label class="text-[11px] text-[#64748B] block mb-1">용지 크기</label>
+                <select class="input-field"><option>4x6 (10x15cm)</option><option>5x7 (13x18cm)</option><option>6x8 (15x20cm)</option></select>
+              </div>
+            </div>
+          </div>
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-orange-400">COBOT</div>
+            <div class="space-y-3">
+              <div><label class="text-[11px] text-[#64748B] block mb-1">Control IP</label><input type="text" class="input-field" value="192.168.1.101" /></div>
+              <div class="flex items-center justify-between"><span class="text-xs text-[#94A3B8]">속도 잠금 (느린 속도 고정)</span><label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+            </div>
+          </div>
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-cyan-400">턴테이블</div>
+            <div class="space-y-3">
+              <div><label class="text-[11px] text-[#64748B] block mb-1">COM Port</label><input type="text" class="input-field" value="COM6" /></div>
+              <div><label class="text-[11px] text-[#64748B] block mb-1">BaudRate</label><select class="input-field"><option>9600</option><option selected>115200</option><option>57600</option></select></div>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2 mt-4"><button class="btn btn-primary">저장</button><button class="btn btn-secondary">취소</button></div>
+      </div>
+    </div>
+
+    <!-- ==================== DEV ==================== -->
+    <div id="page-dev" class="page">
+      <div class="flex items-center gap-2 mb-4 p-3 rounded-lg" style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span class="text-xs text-yellow-400">DEV 모드 — 개발/테스트 전용. 실제 기기에 즉시 명령이 전송됩니다.</span>
+      </div>
+      <div class="flex border-b border-[#1E2D4A] mb-5">
+        <div class="tab-btn active" onclick="switchTab(this,'dev')">H/W 제어</div>
+        <div class="tab-btn" onclick="switchTab(this,'dev')">S/W</div>
+      </div>
+
+      <div id="dev-tab-0" class="dev-sub-tab">
+        <div class="grid grid-cols-2 gap-4 mb-4">
+          <!-- COBOT 제어 -->
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-blue-400">COBOT 제어</div>
+            <!-- TCP JOG -->
+            <div class="text-xs text-[#64748B] mb-2">TCP JOG</div>
+            <div class="grid grid-cols-3 gap-1 w-fit mb-4">
+              <div></div><div class="jog-btn" title="Y+">▲</div><div></div>
+              <div class="jog-btn" title="X-">◄</div><div class="jog-btn" style="background:#1E3A5F;color:#3B82F6;font-size:10px">XY</div><div class="jog-btn" title="X+">►</div>
+              <div></div><div class="jog-btn" title="Y-">▼</div><div></div>
+            </div>
+            <div class="flex items-center gap-2 mb-4">
+              <div class="jog-btn text-xs" title="Z+">Z▲</div>
+              <div class="jog-btn text-xs" title="Z-">Z▼</div>
+              <span class="text-[11px] text-[#64748B]">Step: <input type="number" class="input-field" style="width:60px;display:inline;padding:4px 8px" value="10"> mm</span>
+            </div>
+            <!-- Joint JOG -->
+            <div class="text-xs text-[#64748B] mb-2">Joint JOG</div>
+            <div class="space-y-2">
+              <div class="flex items-center gap-2" v-for="j in [1,2,3,4,5,6]">
+                <span class="text-[11px] w-6 text-[#64748B]">J1</span>
+                <div class="jog-btn text-xs py-1" style="width:28px;height:28px">-</div>
+                <div class="flex-1 progress-bar"><div class="progress-fill" style="width:50%"></div></div>
+                <div class="jog-btn text-xs py-1" style="width:28px;height:28px">+</div>
+              </div>
+            </div>
+            <!-- 제어 버튼 -->
+            <div class="flex flex-wrap gap-2 mt-4">
+              <button class="btn btn-secondary text-xs">프리드라이브</button>
+              <button class="btn btn-secondary text-xs">Home 이동</button>
+              <button class="btn btn-danger text-xs">보호정지 해제</button>
+              <button class="btn btn-secondary text-xs">초기화</button>
+            </div>
+          </div>
+
+          <!-- 카메라 제어 -->
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-green-400">카메라 설정</div>
+            <div class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div><label class="text-[11px] text-[#64748B] block mb-1">ISO</label><input type="number" class="input-field" value="400"></div>
+                <div><label class="text-[11px] text-[#64748B] block mb-1">셔터속도</label><input type="text" class="input-field" value="1/125"></div>
+                <div><label class="text-[11px] text-[#64748B] block mb-1">조리개 (F)</label><input type="number" class="input-field" value="2.8" step="0.1"></div>
+                <div><label class="text-[11px] text-[#64748B] block mb-1">줌 (mm)</label><input type="number" class="input-field" value="85"></div>
+              </div>
+              <div><label class="text-[11px] text-[#64748B] block mb-1">해상도</label>
+                <select class="input-field"><option>45MP (Full)</option><option>20MP (Medium)</option><option>8MP (Small)</option></select>
+              </div>
+              <div><label class="text-[11px] text-[#64748B] block mb-1">화면 비율</label>
+                <select class="input-field"><option>3:2</option><option>4:3</option><option>16:9</option><option>1:1</option></select>
+              </div>
+              <div>
+                <label class="text-[11px] text-[#64748B] block mb-1">모드</label>
+                <div class="flex gap-1">
+                  <button class="btn btn-secondary text-xs flex-1 active-mode" style="background:rgba(59,130,246,.15);color:#3B82F6">M</button>
+                  <button class="btn btn-secondary text-xs flex-1">Tv</button>
+                  <button class="btn btn-secondary text-xs flex-1">Av</button>
+                  <button class="btn btn-secondary text-xs flex-1">Auto</button>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button class="btn btn-primary flex-1 text-xs">적용</button>
+                <button class="btn btn-secondary text-xs">현재값 불러오기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 기타 장치 -->
+        <div class="grid grid-cols-3 gap-4">
+          <div class="card p-3">
+            <div class="text-xs font-semibold text-yellow-400 mb-3">조명</div>
+            <div class="flex items-center justify-between mb-2"><span class="text-xs">전원</span><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+            <div><label class="text-[11px] text-[#64748B] block mb-1">밝기</label><input type="range" class="w-full" min="0" max="100" value="80"></div>
+          </div>
+          <div class="card p-3">
+            <div class="text-xs font-semibold text-cyan-400 mb-3">턴테이블</div>
+            <div class="flex items-center justify-between mb-2"><span class="text-xs">전원</span><label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+            <div class="flex gap-1 mt-2">
+              <button class="btn btn-secondary text-xs flex-1">◄ 회전</button>
+              <button class="btn btn-secondary text-xs flex-1">정지</button>
+              <button class="btn btn-secondary text-xs flex-1">회전 ►</button>
+            </div>
+          </div>
+          <div class="card p-3">
+            <div class="text-xs font-semibold text-purple-400 mb-3">프린터</div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">상태</span><span class="badge badge-green">Ready</span></div>
+            <button class="btn btn-secondary text-xs w-full mt-2">테스트 인쇄</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="dev-tab-1" class="dev-sub-tab hidden">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-blue-400">MLFT 연결</div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">상태</span><span class="badge badge-green">연결됨</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">응답속도</span><span class="text-xs">142ms</span></div>
+            <button class="btn btn-primary text-xs mt-3">연결 테스트</button>
+          </div>
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-green-400">얼굴 보정</div>
+            <div class="flex items-center justify-between mb-2"><span class="text-xs">활성화</span><label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label></div>
+            <div><label class="text-[11px] text-[#64748B] block mb-1">강도</label><input type="range" class="w-full" min="0" max="100" value="50"></div>
+          </div>
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-purple-400">Raw 필터</div>
+            <div class="flex items-center justify-between mb-2"><span class="text-xs">활성화</span><label class="toggle"><input type="checkbox"><span class="toggle-slider"></span></label></div>
+            <div><label class="text-[11px] text-[#64748B] block mb-1">프로파일</label><select class="input-field"><option>기본</option><option>인물</option><option>제품</option></select></div>
+          </div>
+          <div class="card p-4">
+            <div class="text-sm font-semibold mb-4 text-yellow-400">날씨 정보</div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">현재 위치</span><span class="text-xs">서울</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">날씨</span><span class="text-xs">맑음 18°C</span></div>
+            <div class="info-row"><span class="text-xs text-[#64748B]">마지막 갱신</span><span class="text-xs text-[#64748B]">5분 전</span></div>
+            <button class="btn btn-secondary text-xs mt-2">즉시 갱신</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 오류 리포트 ==================== -->
+    <div id="page-errors" class="page">
+      <div class="flex border-b border-[#1E2D4A] mb-5">
+        <div class="tab-btn active" onclick="switchTab(this,'err')">오류 로그</div>
+        <div class="tab-btn" onclick="switchTab(this,'err')">기간별 조회</div>
+        <div class="tab-btn" onclick="switchTab(this,'err')">로그 내보내기</div>
+      </div>
+
+      <div id="err-tab-0" class="err-sub-tab">
+        <div class="flex items-center gap-3 mb-4">
+          <select class="input-field" style="width:150px"><option>전체 PB</option><option>PB-001 강남점</option><option>PB-002 홍대점</option><option>PB-003 부산점</option></select>
+          <select class="input-field" style="width:120px"><option>전체 레벨</option><option>ERROR</option><option>WARN</option><option>INFO</option></select>
+          <button class="btn btn-primary text-xs">조회</button>
+        </div>
+        <div class="card p-4">
+          <table>
+            <thead><tr><th>시간</th><th>PB</th><th>레벨</th><th>컴포넌트</th><th>코드</th><th>메시지</th></tr></thead>
+            <tbody>
+              <tr><td class="text-[#64748B]">2026-04-14 14:32:11</td><td>PB-003</td><td><span class="badge badge-red">ERROR</span></td><td>COBOT</td><td class="font-mono text-xs">E-4001</td><td>연결 시간 초과 (192.168.1.101:30002)</td></tr>
+              <tr><td class="text-[#64748B]">2026-04-14 13:15:44</td><td>PB-001</td><td><span class="badge badge-yellow">WARN</span></td><td>Camera</td><td class="font-mono text-xs">W-2003</td><td>자동 초점 실패 — 재시도 성공 (2회)</td></tr>
+              <tr><td class="text-[#64748B]">2026-04-14 11:02:07</td><td>PB-002</td><td><span class="badge badge-yellow">WARN</span></td><td>Storage</td><td class="font-mono text-xs">W-5011</td><td>업로드 응답 지연 (3.2s, 임계값 2.0s)</td></tr>
+              <tr><td class="text-[#64748B]">2026-04-14 09:41:33</td><td>PB-001</td><td><span class="badge badge-blue">INFO</span></td><td>Session</td><td class="font-mono text-xs">I-1001</td><td>세션 시작: SESSION-2023 (상반신_포트레이트)</td></tr>
+              <tr><td class="text-[#64748B]">2026-04-14 08:30:00</td><td>PB-004</td><td><span class="badge badge-blue">INFO</span></td><td>System</td><td class="font-mono text-xs">I-0001</td><td>시스템 시작 완료 (PB SW v2.4.1)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="err-tab-1" class="err-sub-tab hidden">
+        <div class="card p-4">
+          <div class="flex items-center gap-3 mb-4 flex-wrap">
+            <div><label class="text-[11px] text-[#64748B] block mb-1">시작일</label><input type="date" class="input-field" value="2026-04-01"></div>
+            <div><label class="text-[11px] text-[#64748B] block mb-1">종료일</label><input type="date" class="input-field" value="2026-04-14"></div>
+            <div><label class="text-[11px] text-[#64748B] block mb-1">기기</label><select class="input-field" style="width:140px"><option>전체</option><option>PB-001</option><option>PB-002</option></select></div>
+            <div><label class="text-[11px] text-[#64748B] block mb-1">레벨</label><select class="input-field" style="width:120px"><option>전체</option><option>ERROR</option><option>WARN</option></select></div>
+            <button class="btn btn-primary text-xs mt-4">조회</button>
+          </div>
+          <div class="grid grid-cols-3 gap-4 mb-4">
+            <div class="p-3 rounded-lg text-center" style="background:#080D1A;border:1px solid #1E2D4A"><div class="text-xl font-bold text-red-400">4</div><div class="text-[11px] text-[#64748B]">ERROR</div></div>
+            <div class="p-3 rounded-lg text-center" style="background:#080D1A;border:1px solid #1E2D4A"><div class="text-xl font-bold text-yellow-400">12</div><div class="text-[11px] text-[#64748B]">WARN</div></div>
+            <div class="p-3 rounded-lg text-center" style="background:#080D1A;border:1px solid #1E2D4A"><div class="text-xl font-bold text-blue-400">87</div><div class="text-[11px] text-[#64748B]">INFO</div></div>
+          </div>
+          <canvas id="errorChart" height="80"></canvas>
+        </div>
+      </div>
+
+      <div id="err-tab-2" class="err-sub-tab hidden">
+        <div class="card p-4 max-w-md">
+          <div class="text-sm font-semibold mb-4">로그 내보내기</div>
+          <div class="space-y-3">
+            <div><label class="text-[11px] text-[#64748B] block mb-1">기간</label>
+              <div class="flex gap-2">
+                <input type="date" class="input-field" value="2026-04-01">
+                <input type="date" class="input-field" value="2026-04-14">
+              </div>
+            </div>
+            <div><label class="text-[11px] text-[#64748B] block mb-1">기기</label><select class="input-field"><option>전체 PB</option><option>PB-001</option><option>PB-002</option></select></div>
+            <div><label class="text-[11px] text-[#64748B] block mb-1">형식</label>
+              <div class="flex gap-2">
+                <button class="btn btn-secondary flex-1 text-xs" id="fmtJson" onclick="selectFormat('json')">JSON</button>
+                <button class="btn btn-primary flex-1 text-xs" id="fmtCsv" onclick="selectFormat('csv')">CSV</button>
+              </div>
+            </div>
+            <button class="btn btn-primary w-full text-sm" onclick="downloadLog()">⬇ 다운로드</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /p-5 -->
+</div><!-- /main -->
+</div><!-- /flex -->
+
+<script>
+const pageTitles = {dashboard:'Dashboard',userinfo:'사용자 정보',devices:'기기상태',operation:'Operation',config:'Config',dev:'DEV',errors:'오류 리포트'};
+
+function navigate(page, el) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  document.getElementById('pageTitle').textContent = pageTitles[page]||page;
+}
+
+function selectPB(id, el) {
+  document.querySelectorAll('.pb-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function selectPBFromCard(id) {
+  const chips = document.querySelectorAll('.pb-chip');
+  const map = {pb001:1,pb002:2,pb003:3,pb004:4};
+  chips.forEach((c,i)=>c.classList.toggle('active', i===map[id]));
+}
+
+const tabGroups = {};
+function switchTab(el, group) {
+  const parent = el.closest('.flex');
+  const tabs = parent.querySelectorAll('.tab-btn');
+  const idx = Array.from(tabs).indexOf(el);
+  tabs.forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.'+group+'-sub-tab').forEach((t,i)=>{
+    t.classList.toggle('hidden', i!==idx);
+  });
+  if(group==='err' && idx===1) initErrorChart();
+}
+
+function selectSequence(el) {
+  el.closest('.flex').querySelectorAll('[onclick]').forEach(e=>e.style.borderColor='#1E2D4A');
+  el.style.borderColor='#3B82F6';
+}
+
+let shotChartInit=false, errorChartInit=false;
+function initShootingChart() {
+  if(shotChartInit) return; shotChartInit=true;
+  const ctx=document.getElementById('shootingChart');
+  if(!ctx) return;
+  new Chart(ctx,{type:'line',data:{
+    labels:['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00'],
+    datasets:[
+      {label:'세션',data:[2,5,8,6,10,7,12,9],borderColor:'#3B82F6',backgroundColor:'rgba(59,130,246,.08)',fill:true,tension:.4,pointRadius:3},
+      {label:'샷(×10)',data:[12,45,72,55,95,64,110,84],borderColor:'#10B981',backgroundColor:'rgba(16,185,129,.06)',fill:true,tension:.4,pointRadius:3}
+    ]
+  },options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(30,45,74,.5)'},ticks:{color:'#64748B',font:{size:10}}},y:{grid:{color:'rgba(30,45,74,.5)'},ticks:{color:'#64748B',font:{size:10}}}}}});
+}
+
+function initErrorChart() {
+  if(errorChartInit) return; errorChartInit=true;
+  const ctx=document.getElementById('errorChart');
+  if(!ctx) return;
+  new Chart(ctx,{type:'bar',data:{
+    labels:['04/08','04/09','04/10','04/11','04/12','04/13','04/14'],
+    datasets:[
+      {label:'ERROR',data:[1,0,2,0,0,1,1],backgroundColor:'rgba(239,68,68,.6)'},
+      {label:'WARN',data:[2,1,3,0,2,1,2],backgroundColor:'rgba(245,158,11,.6)'}
+    ]
+  },options:{responsive:true,plugins:{legend:{labels:{color:'#94A3B8',font:{size:11}}}},scales:{x:{stacked:true,grid:{color:'rgba(30,45,74,.5)'},ticks:{color:'#64748B',font:{size:10}}},y:{stacked:true,grid:{color:'rgba(30,45,74,.5)'},ticks:{color:'#64748B',font:{size:10}}}}}});
+}
+
+function selectFormat(fmt) {
+  document.getElementById('fmtJson').className = fmt==='json'?'btn btn-primary flex-1 text-xs':'btn btn-secondary flex-1 text-xs';
+  document.getElementById('fmtCsv').className = fmt==='csv'?'btn btn-primary flex-1 text-xs':'btn btn-secondary flex-1 text-xs';
+}
+
+function downloadLog() {
+  const blob=new Blob(['timestamp,pb,level,component,message\n2026-04-14 14:32:11,PB-003,ERROR,COBOT,연결 시간 초과'],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gency_pb_log.csv';a.click();
+}
+
+// 대시보드 차트 초기화
+window.addEventListener('load', ()=>{ setTimeout(initShootingChart, 100); });
+</script>
+</body>
+</html>
